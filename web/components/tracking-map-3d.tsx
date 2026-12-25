@@ -8,13 +8,13 @@ import {satelliteStyle} from '@/lib/satellite-map';
 type Position={device_id:string;name:string;registration:string;latitude:number|null;longitude:number|null;recorded_at:string|null};
 type Stop={id:string;sequence?:number;name:string;latitude:number;longitude:number};
 
-export function TrackingMap3D({locations,selected,stops,follow,onSelect,onStopSelect,navigation,satellite}:{locations:Position[];selected:string|null;stops:Stop[];follow:boolean;onSelect:(id:string)=>void;onStopSelect:(stop:Stop)=>void;navigation:RoadNavigation|null;satellite:boolean}){
+export function TrackingMap3D({locations,selected,stops,follow,onSelect,onStopSelect,navigation,satellite,street}:{street:{url:string;attribution:string};locations:Position[];selected:string|null;stops:Stop[];follow:boolean;onSelect:(id:string)=>void;onStopSelect:(stop:Stop)=>void;navigation:RoadNavigation|null;satellite:boolean}){
  const host=useRef<HTMLDivElement>(null),map=useRef<MapLibreMap|null>(null),markers=useRef<Marker[]>([]),lastPoint=useRef<[number,number]|null>(null);
  const [ready,setReady]=useState(false),[error,setError]=useState('');
  useEffect(()=>{let disposed=false;setReady(false);void import('maplibre-gl').then(({Map,NavigationControl,setWorkerUrl})=>{
   if(disposed||!host.current)return;
   setWorkerUrl('/maplibre-gl-worker.mjs');
-  const instance=new Map({container:host.current,style:satellite?satelliteStyle as unknown as StyleSpecification:'https://tiles.openfreemap.org/styles/liberty',
+  const instance=new Map({container:host.current,style:satellite?satelliteStyle(location.origin,street) as unknown as StyleSpecification:'https://tiles.openfreemap.org/styles/liberty',
    center:[72.6,22.9],zoom:6,pitch:55,maxPitch:70});
   instance.addControl(new NavigationControl({showCompass:true}),'top-right');
   instance.on('load',()=>{if(disposed)return;

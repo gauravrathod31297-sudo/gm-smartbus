@@ -72,7 +72,7 @@ grep -rl smartbus.example.com android-console native-admin linux-device | xargs 
 
 Street maps come from OpenStreetMap and OpenFreeMap, place search from Photon. Their public servers have fair-use limits, so use your own server or a paid provider for heavy traffic.
 
-Satellite pictures are off by default because providers require a licence. If you have one, set `NEXT_PUBLIC_SATELLITE_TILE_URL` and `NEXT_PUBLIC_SATELLITE_ATTRIBUTION` in `.env`. For the bus app, pass `-PSATELLITE_TILE_URL=…` and `-PSATELLITE_ATTRIBUTION=…` to Gradle.
+Satellite pictures are off by default. [infra/satellite](infra/satellite/README.md) shows how to make a free layer from Copernicus Sentinel-2 pictures. With a licence from another provider, set `NEXT_PUBLIC_SATELLITE_TILE_URL` and `NEXT_PUBLIC_SATELLITE_ATTRIBUTION` to its address and credit, and build the dashboard again. For the bus app, pass `-PSATELLITE_TILE_URL=…` and `-PSATELLITE_ATTRIBUTION=…` to Gradle.
 
 ## Tests
 

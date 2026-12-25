@@ -6,7 +6,7 @@ import {api,type Profile} from '@/lib/api';
 import {Button} from '@/components/ui/button';
 import {TrackingMap3D} from '@/components/tracking-map-3d';
 import {navigationQuery,nextInstruction,type RoadNavigation} from '@/lib/road-navigation';
-import {satelliteAttribution,satelliteTileUrl} from '@/lib/satellite-map';
+import {satelliteLayer,satelliteTileUrl} from '@/lib/satellite-map';
 
 type Device={id:string;name:string;bus_registration:string|null;connection_status:string;gps_enabled:boolean|null};
 type Position={device_id:string;name:string;registration:string;latitude:number|null;longitude:number|null;speed_mps:number|null;recorded_at:string|null};
@@ -19,7 +19,7 @@ const tileUrl=process.env.NEXT_PUBLIC_MAP_TILE_URL||'https://tile.openstreetmap.
 const tileAttribution=process.env.NEXT_PUBLIC_MAP_TILE_ATTRIBUTION||'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 function TrackingMap({locations,route,selected,onSelect,follow,stops,onStopSelect,navigation,satellite}:{locations:Position[];route:ActiveRoute|undefined;selected:string|null;onSelect:(id:string)=>void;follow:boolean;stops:Stop[];onStopSelect:(stop:Stop)=>void;navigation:RoadNavigation|null;satellite:boolean}){
- const host=useRef<HTMLDivElement>(null),map=useRef<LeafletMap|null>(null),baseLayer=useRef<TileLayer|null>(null),markers=useRef<Map<string,CircleMarker>>(new Map()),routeLayer=useRef<LayerGroup|null>(null),stopLayer=useRef<LayerGroup|null>(null);
+ const host=useRef<HTMLDivElement>(null),map=useRef<LeafletMap|null>(null),baseLayer=useRef<TileLayer|LayerGroup|null>(null),markers=useRef<Map<string,CircleMarker>>(new Map()),routeLayer=useRef<LayerGroup|null>(null),stopLayer=useRef<LayerGroup|null>(null);
  const [ready,setReady]=useState(false),[tileError,setTileError]=useState(false);
  const fitted=useRef(false);
  useEffect(()=>{let disposed=false;void import('leaflet').then(L=>{if(disposed||!host.current)return;
@@ -30,8 +30,9 @@ function TrackingMap({locations,route,selected,onSelect,follow,stops,onStopSelec
   tiles.addTo(instance);baseLayer.current=tiles;map.current=instance;stopLayer.current=L.layerGroup().addTo(instance);routeLayer.current=L.layerGroup().addTo(instance);setReady(true);
  });return()=>{disposed=true;markers.current.forEach(m=>m.remove());markers.current.clear();stopLayer.current?.remove();routeLayer.current?.remove();map.current?.remove();map.current=null;baseLayer.current=null;routeLayer.current=null;stopLayer.current=null}},[]);
  useEffect(()=>{if(!ready||!map.current)return;let disposed=false;void import('leaflet').then(L=>{if(disposed||!map.current)return;
-  const next=L.tileLayer(satellite?satelliteTileUrl:tileUrl,{attribution:satellite?satelliteAttribution:tileAttribution,maxNativeZoom:satellite?18:19,maxZoom:22});
-  next.on('tileerror',()=>{if(!disposed)setTileError(true)});next.on('tileload',()=>{if(!disposed)setTileError(false)});
+  const street=L.tileLayer(tileUrl,{attribution:tileAttribution,maxNativeZoom:19,maxZoom:22});
+  const next=L.layerGroup(satellite?[street,L.tileLayer(satelliteTileUrl,satelliteLayer())]:[street]);
+  next.eachLayer(layer=>{layer.on('tileerror',()=>{if(!disposed)setTileError(true)});layer.on('tileload',()=>{if(!disposed)setTileError(false)})});
   next.addTo(map.current);baseLayer.current?.remove();baseLayer.current=next;
  });return()=>{disposed=true}},[ready,satellite]);
  useEffect(()=>{if(!ready||!map.current||!stopLayer.current)return;let disposed=false;void import('leaflet').then(L=>{if(disposed||!map.current||!stopLayer.current)return;
@@ -112,7 +113,7 @@ export function LiveTracking({profile,workspace,onWorkspace}:{profile:Profile;wo
    {devices.filter(d=>d.bus_registration).map(d=>{const p=locations.find(row=>row.device_id===d.id);const active=fresh(p?.recorded_at||null);return <button key={d.id} type="button" onClick={()=>{selectBus(d.id);setFollow(true)}} aria-pressed={selected===d.id} className={`w-full rounded-lg p-3 text-left flex gap-2 mt-1 ${selected===d.id?'bg-info-soft text-info':'hover:bg-muted'}`}><BusFront size={18} className="shrink-0 mt-0.5"/><span className="min-w-0"><strong className="block truncate">{d.bus_registration}</strong><span className="text-xs">{active?'● Live':p?.recorded_at?'● Last known':'○ No GPS'} · {d.name}</span></span></button>})}
    {!loading&&!devices.some(d=>d.bus_registration)&&<p className="muted text-sm p-3">No buses with assigned devices.</p>}
   </div>
-  <div className="min-w-0"><div className="flex justify-end gap-2 mb-2">{satelliteTileUrl&&<Button type="button" variant="outline" aria-pressed={satellite} onClick={()=>setSatellite(value=>!value)}>{satellite?'Street map':'Satellite'}</Button>}<Button type="button" variant="outline" onClick={()=>setView3d(value=>!value)}>{view3d?'2D map':'3D follow view'}</Button></div>{view3d?<TrackingMap3D satellite={satellite} locations={locations} selected={selected} onSelect={selectBus} follow={follow} stops={route?.stops||mapStops} onStopSelect={setSelectedStop} navigation={navigation}/>:<TrackingMap satellite={satellite} locations={locations} route={route} selected={selected} onSelect={selectBus} follow={follow} stops={mapStops} onStopSelect={setSelectedStop} navigation={navigation}/>}
+  <div className="min-w-0"><div className="flex justify-end gap-2 mb-2">{satelliteTileUrl&&<Button type="button" variant="outline" aria-pressed={satellite} onClick={()=>setSatellite(value=>!value)}>{satellite?'Street map':'Satellite'}</Button>}<Button type="button" variant="outline" onClick={()=>setView3d(value=>!value)}>{view3d?'2D map':'3D follow view'}</Button></div>{view3d?<TrackingMap3D street={{url:tileUrl,attribution:tileAttribution}} satellite={satellite} locations={locations} selected={selected} onSelect={selectBus} follow={follow} stops={route?.stops||mapStops} onStopSelect={setSelectedStop} navigation={navigation}/>:<TrackingMap satellite={satellite} locations={locations} route={route} selected={selected} onSelect={selectBus} follow={follow} stops={mapStops} onStopSelect={setSelectedStop} navigation={navigation}/>}
    <p className="muted text-xs mt-2">Gray pins are company stops; numbered blue pins show the assigned route. Choose a bus and stop to see its road route. The 3D camera follows its GPS position; road data and GPS accuracy can differ.</p>
   </div>
  </div>

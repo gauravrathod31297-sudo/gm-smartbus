@@ -35,7 +35,7 @@ PostgreSQL and PostGIS, Redis 7.4 (RSALv2 or SSPLv1), nginx, OSRM, and optionall
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License. Keep this credit visible on the maps.
 - Street maps from the OpenStreetMap tile server and OpenFreeMap, place search from Photon. Each has its own usage rules.
-- No satellite pictures are included. You need your own licence for them.
+- No satellite pictures are included. `infra/satellite` can fetch Copernicus Sentinel-2 pictures; they are free to use if the map shows "Contains modified Copernicus Sentinel data" and the year. Other providers need your own licence.
 - Voice messages can be made with AI4Bharat Indic Parler-TTS. The model is not included; accept its terms on Hugging Face before you download it. No recorded voices are included.
 
 Google, Android, Windows, Ubuntu, iPhone and other names belong to their owners. This project is not connected with them.
