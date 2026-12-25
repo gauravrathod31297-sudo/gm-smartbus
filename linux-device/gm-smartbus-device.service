@@ -1,0 +1,20 @@
+[Unit]
+Description=GM SmartBus Linux bus device
+After=network-online.target gpsd.service
+Wants=network-online.target gpsd.service
+
+[Service]
+Type=simple
+User=gmsmartbus
+Group=gmsmartbus
+WorkingDirectory=/var/lib/gm-smartbus
+ExecStart=/opt/gm-smartbus-device/venv/bin/python -m gm_smartbus_linux run --config /var/lib/gm-smartbus/device.json
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/gm-smartbus
+
+[Install]
+WantedBy=multi-user.target

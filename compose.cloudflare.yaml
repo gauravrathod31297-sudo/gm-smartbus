@@ -1,0 +1,11 @@
+# Add with: docker compose -f compose.yaml -f compose.cloudflare.yaml up -d
+# The Cloudflare dashboard route must target http://gateway:80 for smartbus.example.com.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.9.1
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set a private Cloudflare Tunnel token}
+    depends_on:
+      gateway: {condition: service_started}
+    restart: unless-stopped

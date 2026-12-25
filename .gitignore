@@ -1,0 +1,36 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+LOCAL_ACCESS.md
+work/
+
+# Dependencies and builds
+node_modules/
+.next/
+*.tsbuildinfo
+web/public/maplibre-gl-*.mjs
+web/public/build-info.json
+web/next-env.d.ts
+__pycache__/
+.pytest_cache/
+.venv/
+*.egg-info/
+build/
+dist/
+.gradle/
+.kotlin/
+local.properties
+.dart_tool/
+.flutter-plugins-dependencies
+.build-deps/
+.idea/
+*.iml
+**/flutter/ephemeral/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh

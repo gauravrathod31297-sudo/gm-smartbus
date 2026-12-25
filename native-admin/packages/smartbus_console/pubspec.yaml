@@ -1,0 +1,19 @@
+name: smartbus_console
+version: 0.1.0
+publish_to: none
+description: Shared native GM SmartBus administration console.
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^10.0.0
+  flutter_map: ^8.2.2
+  latlong2: ^0.9.1
+  file_selector: ^1.1.0
+  csv: ^8.0.0
+  geolocator: ^14.1.1
+  share_plus: ^13.3.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

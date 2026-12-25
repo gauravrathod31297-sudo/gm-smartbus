@@ -1,0 +1,60 @@
+# A separate stack for looking at changes. It shares nothing with the live project:
+# own project name, databases, passwords and ports; e-mails are only written to a folder.
+# Use infra/preview/run.sh, not this file directly.
+name: gm-smartbus-preview
+x-app: &app
+  build: ../../backend
+  environment: &env
+    MASTER_URL: postgresql://gm_master:${MASTER_PASSWORD:?use run.sh}@postgres/gm_master
+    REDIS_URL: redis://redis:6379/0
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:?use run.sh}
+    APP_ORIGIN: ${PREVIEW_ORIGIN:-http://localhost:3191}
+    COOKIE_SECURE: 'false'
+    PLATFORM_SMTP_HOST: ${PREVIEW_SMTP-mailbox}
+    PLATFORM_SMTP_PORT: 2525
+    PLATFORM_SMTP_FROM: preview@example.com
+    PLATFORM_SMTP_TLS: ${PREVIEW_SMTP_TLS:-false}
+    ALLOW_INSECURE_SMTP: ${PREVIEW_SMTP_PLAIN:-true}
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    environment: {POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?use run.sh}'}
+    healthcheck: {test: [CMD-SHELL, pg_isready -U postgres -h 127.0.0.1], interval: 3s, retries: 30}
+  redis:
+    image: redis:7.4-alpine
+    healthcheck: {test: [CMD, redis-cli, ping], interval: 3s, retries: 30}
+  mailbox:
+    build: ../../backend
+    command: python /sink.py
+    volumes:
+      - ./mail_sink.py:/sink.py:ro
+      - ${PREVIEW_HOME:?use run.sh}/mail:/mail
+    user: '${UID_GID:?use run.sh}'
+  bootstrap:
+    <<: *app
+    profiles: [setup]
+    command: python -m app.bootstrap
+    environment:
+      <<: *env
+      ADMIN_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres/postgres
+      MASTER_PASSWORD: ${MASTER_PASSWORD}
+      BOOTSTRAP_EMAIL: super@example.com
+      BOOTSTRAP_PASSWORD: ${PREVIEW_PASSWORD:?use run.sh}
+  api:
+    <<: *app
+    ports: ['127.0.0.1:3192:8000']
+  mail-worker:
+    <<: *app
+    command: python -m app.mail
+  operations-worker:
+    <<: *app
+    command: python -m app.operations
+  provision-worker:
+    <<: *app
+    command: rq worker --url redis://redis:6379/0 provision
+    environment:
+      <<: *env
+      ADMIN_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres/postgres

@@ -1,0 +1,99 @@
+name: gm-smartbus
+x-app: &app
+  build: ./backend
+  environment: &env
+    MASTER_URL: postgresql://gm_master:${MASTER_PASSWORD:?Run infra/setup.py}@postgres/gm_master
+    REDIS_URL: redis://redis:6379/0
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Run infra/setup.py}
+    APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+    ADDITIONAL_APP_ORIGINS: ${ADDITIONAL_APP_ORIGINS:-}
+    COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    PLATFORM_SMTP_HOST: ${PLATFORM_SMTP_HOST:-}
+    PLATFORM_SMTP_PORT: ${PLATFORM_SMTP_PORT:-587}
+    PLATFORM_SMTP_USER: ${PLATFORM_SMTP_USER:-}
+    PLATFORM_SMTP_PASSWORD: ${PLATFORM_SMTP_PASSWORD:-}
+    PLATFORM_SMTP_FROM: ${PLATFORM_SMTP_FROM:-}
+    PLATFORM_SMTP_TLS: ${PLATFORM_SMTP_TLS:-true}
+    ALLOW_INSECURE_SMTP: ${ALLOW_INSECURE_SMTP:-false}
+    ANNOUNCEMENT_AUDIO_DIR: /var/lib/gm-smartbus/announcements
+    PLACE_SEARCH_URL: ${PLACE_SEARCH_URL:-https://photon.komoot.io/api/}
+    ROAD_ROUTER_URL: ${ROAD_ROUTER_URL:-}
+  volumes:
+    - ./work/announcement-audio:/var/lib/gm-smartbus/announcements:ro
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  restart: unless-stopped
+services:
+  postgres:
+    restart: unless-stopped
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run infra/setup.py}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres]
+      interval: 5s
+      retries: 20
+  redis:
+    restart: unless-stopped
+    image: redis:7.4-alpine
+    command: redis-server --appendonly yes
+    volumes: [redis:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      retries: 20
+  bootstrap:
+    <<: *app
+    profiles: [setup]
+    restart: 'no'
+    command: python -m app.bootstrap
+    environment:
+      <<: *env
+      ADMIN_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres/postgres
+      MASTER_PASSWORD: ${MASTER_PASSWORD}
+      BOOTSTRAP_EMAIL: ${BOOTSTRAP_EMAIL:-}
+      BOOTSTRAP_PASSWORD: ${BOOTSTRAP_PASSWORD:-}
+  api:
+    <<: *app
+  mail-worker:
+    <<: *app
+    command: python -m app.mail
+  operations-worker:
+    <<: *app
+    command: python -m app.operations
+  provision-worker:
+    <<: *app
+    command: rq worker --url redis://redis:6379/0 provision
+    environment:
+      <<: *env
+      ADMIN_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres/postgres
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_MAP_TILE_URL: ${NEXT_PUBLIC_MAP_TILE_URL:-}
+        NEXT_PUBLIC_MAP_TILE_ATTRIBUTION: ${NEXT_PUBLIC_MAP_TILE_ATTRIBUTION:-}
+        NEXT_PUBLIC_SATELLITE_TILE_URL: ${NEXT_PUBLIC_SATELLITE_TILE_URL:-}
+        NEXT_PUBLIC_SATELLITE_ATTRIBUTION: ${NEXT_PUBLIC_SATELLITE_ATTRIBUTION:-}
+        SMARTBUS_WEB_ACTION: ${SMARTBUS_WEB_ACTION:-update}
+    restart: unless-stopped
+  road-router:
+    profiles: [routing]
+    image: ghcr.io/project-osrm/osrm-backend:v5.27.1
+    command: osrm-routed --algorithm mld /data/gujarat-latest.osrm
+    volumes:
+      - ./work/road-router:/data:ro
+    restart: unless-stopped
+  gateway:
+    image: nginx:1.28-alpine
+    ports: ['127.0.0.1:3000:80']
+    volumes:
+      - './infra/nginx.conf:/etc/nginx/nginx.conf:ro'
+      - './dist:/usr/share/nginx/html/downloads:ro'
+    depends_on: [api, web]
+    restart: unless-stopped
+volumes:
+  postgres:
+  redis:

@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+/* Our styles are a layer below Tailwind's utilities: a utility in the markup always wins, and no rule here needs !important. */
+@import './styles/tokens.css' layer(base);
+@import './styles/controls.css' layer(components);
+@import './styles/shell.css' layer(components);
+@import './styles/sign-in.css' layer(components);
+@import './styles/overview.css' layer(components);
+@import './styles/pages.css' layer(components);
+
+@custom-variant dark (&:where([data-look='dark'], [data-look='dark'] *));
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, 'Noto Sans', sans-serif;
+  --radius-sm: 8px; --radius-md: 10px; --radius-lg: 12px; --radius-xl: 16px; --radius-2xl: 22px;
+  --color-background: var(--bg); --color-foreground: var(--tx); --color-card: var(--sf); --color-card-foreground: var(--tx);
+  --color-popover: var(--pop); --color-popover-foreground: var(--tx); --color-primary: var(--c1); --color-primary-foreground: #fff;
+  --color-secondary: var(--sf2); --color-secondary-foreground: var(--tx); --color-muted: var(--sf2); --color-muted-foreground: var(--mu);
+  --color-accent: var(--sf2); --color-accent-foreground: var(--tx); --color-destructive: var(--bad); --color-border: var(--ln); --color-input: var(--ln2); --color-ring: var(--c2);
+  --color-ok: var(--ok); --color-ok-soft: var(--ok-soft); --color-warn: var(--warn); --color-warn-soft: var(--warn-soft); --color-bad: var(--bad); --color-bad-soft: var(--bad-soft); --color-info: var(--info); --color-info-soft: var(--info-soft);
+}

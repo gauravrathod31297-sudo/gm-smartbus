@@ -1,0 +1,4 @@
+bus_name,registration,capacity,driver_name,phone,licence_number,licence_expires_on,platform,sequence,stop_name,latitude,longitude,stop_name_hi,stop_name_mr,stop_name_gu
+School Bus 01,GJ01AB1234,40,Sample Driver,+919000000000,DL-SAMPLE-001,2099-12-31,android,1,First Stop,23.0225012345,72.5714567890,पहला स्टॉप,पहिला थांबा,પ્રથમ સ્ટોપ
+School Bus 01,GJ01AB1234,40,Sample Driver,+919000000000,DL-SAMPLE-001,2099-12-31,android,2,Second Stop,23.0300123456,72.5800567890,दूसरा स्टॉप,दुसरा थांबा,બીજું સ્ટોપ
+School Bus 01,GJ01AB1234,40,Sample Driver,+919000000000,DL-SAMPLE-001,2099-12-31,android,3,Last Stop,23.0400123456,72.5900567890,आखिरी स्टॉप,शेवटचा थांबा,છેલ્લું સ્ટોપ

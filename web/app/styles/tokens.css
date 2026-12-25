@@ -1,0 +1,36 @@
+/* The look of GM Secure for GM SmartBus: dark glass with violet, blue and cyan, and the same by day.
+   Any element can carry data-look, so one part of a page may stay light. */
+:root, [data-look='dark'] {
+  color-scheme: dark;
+  --c1: #7a5cf5; --c2: #22d3ee; --go: linear-gradient(110deg, #6d4bf6, #3a68e0 55%, #5a46e8);
+  --bg: #05060f; --sf: #0f1122; --sf2: #1b1e36; --sf3: #262a47; --ln: #ffffff1f; --ln2: #ffffff33; --pop: #14162b; --bar: #0c0e1f; --veil: #02030aa6;
+  --tx: #eef0ff; --mu: #a3a9cc; --link: #a9b8ff;
+  --ok: #4ade9d; --ok-soft: #34d39922; --warn: #fbc34d; --warn-soft: #fbbf2422; --bad: #ff8fa1; --bad-soft: #fb718526; --info: #8ab8ff; --info-soft: #4f8bff24;
+  --glow1: #7c5cff33; --glow2: #22d3ee26; --shade: 0 18px 50px #0006;
+  --s1: #338ced; --s2: #e76624;
+}
+[data-look='light'] {
+  color-scheme: light;
+  --c1: #5b3df0; --c2: #0b7fa6;
+  --bg: #f1f3fb; --sf: #ffffff; --sf2: #eceffa; --sf3: #dfe4f5; --ln: #1b1f4a21; --ln2: #1b1f4a40; --pop: #ffffff; --bar: #ffffff; --veil: #12142b66;
+  --tx: #12142b; --mu: #545a80; --link: #4326cf;
+  --ok: #0b7a4d; --ok-soft: #0f9a621f; --warn: #8a4b00; --warn-soft: #f2a60026; --bad: #b81c40; --bad-soft: #dc2f551c; --info: #1f56b8; --info-soft: #1f6be01c;
+  --glow1: #7c5cff24; --glow2: #22d3ee24; --shade: 0 14px 40px #28365c1f;
+  --s1: #257de0; --s2: #f47230;
+}
+.t-violet { --a: #8b6cff; --b: #5b3df0; } .t-indigo { --a: #7c8cff; --b: #4350d8; } .t-blue { --a: #4fa3ff; --b: #1f6be0; } .t-cyan { --a: #3bd6ee; --b: #0b8fb3; }
+.t-teal { --a: #35d6bb; --b: #0d8d7c; } .t-green { --a: #45dc9c; --b: #0f9a62; } .t-amber { --a: #ffc247; --b: #d9780f; } .t-rose { --a: #ff7d92; --b: #dc2f55; }
+.t-pink { --a: #ff83d0; --b: #c93a99; } .t-slate { --a: #8f97b8; --b: #59607f; }
+
+*, ::before, ::after { border-color: var(--ln); }
+body { font-family: var(--font-geist-sans), system-ui, 'Noto Sans', sans-serif; background: var(--bg); color: var(--tx); }
+html, body { overflow-x: clip; }
+[data-look] { color: var(--tx); }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--c2); outline-offset: 2px; }
+h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+h2 { font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+h3 { font-weight: 650; }
+::selection { background: #7c5cff66; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

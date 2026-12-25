@@ -1,0 +1,35 @@
+'use client';
+import {useEffect,useState,type FormEvent} from 'react';
+import {api,type Profile} from '@/lib/api';
+import {Button} from '@/components/ui/button';
+
+type Service={id:string;direction:'up'|'down';departure_from:string;departure_to:string|null;arrival_by:string|null;days:number[];label:string;active:boolean};
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const EXAMPLE:Omit<Service,'id'>[]=[
+ {direction:'up',departure_from:'05:00',departure_to:null,arrival_by:'06:00',days:[0,1,2,3,4,5,6],label:'First shift',active:true},
+ {direction:'down',departure_from:'06:30',departure_to:null,arrival_by:null,days:[0,1,2,3,4,5,6],label:'First shift',active:true},
+ {direction:'up',departure_from:'08:00',departure_to:null,arrival_by:'09:00',days:[0,1,2,3,4,5,6],label:'General shift',active:true},
+ {direction:'down',departure_from:'09:15',departure_to:'09:30',arrival_by:null,days:[0,1,2,3,4,5,6],label:'General shift',active:true},
+ {direction:'up',departure_from:'13:00',departure_to:null,arrival_by:'14:00',days:[0,1,2,3,4,5,6],label:'2nd shift',active:true},
+ {direction:'down',departure_from:'17:30',departure_to:'17:45',arrival_by:null,days:[0,1,2,3,4,5,6],label:'2nd shift',active:true},
+ {direction:'up',departure_from:'21:00',departure_to:null,arrival_by:'22:00',days:[0,1,2,3,4,5,6],label:'Night shift',active:true},
+ {direction:'down',departure_from:'22:45',departure_to:null,arrival_by:null,days:[0,1,2,3,4,5,6],label:'Night shift',active:true},
+];
+const empty:Omit<Service,'id'>={direction:'up',departure_from:'08:00',departure_to:null,arrival_by:null,days:[0,1,2,3,4,5,6],label:'',active:true};
+const short=(value:string|null)=>value?value.slice(0,5):'';
+
+export function RouteTimetable({routeId,code,profile,writable}:{routeId:string;code:string;profile:Profile;writable:boolean}){
+ const [items,setItems]=useState<Service[]>([]),[editing,setEditing]=useState<Service|null>(null),[form,setForm]=useState<Omit<Service,'id'>>(empty),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const path='/routes/'+routeId+'/services?workspace='+encodeURIComponent(code);
+ async function load(){try{setItems(await api<Service[]>(path));setError('')}catch(e){setError((e as Error).message)}}
+ useEffect(()=>{void load()},[routeId,code]);
+ function edit(item?:Service){setEditing(item||null);setForm(item?{direction:item.direction,departure_from:short(item.departure_from),departure_to:short(item.departure_to)||null,arrival_by:short(item.arrival_by)||null,days:item.days,label:item.label,active:item.active}:empty);setOpen(true)}
+ async function save(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{await api('/routes/'+routeId+'/services'+(editing?'/'+editing.id:'')+'?workspace='+encodeURIComponent(code),editing?'PUT':'POST',form,profile.csrf);setOpen(false);await load()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ async function remove(item:Service){if(!window.confirm('Delete this service time?'))return;setBusy(true);try{await api('/routes/'+routeId+'/services/'+item.id+'?workspace='+encodeURIComponent(code),'DELETE',undefined,profile.csrf);await load()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ async function addExample(){if(items.length||!window.confirm('Add the eight example daily services to this route? Review days and times afterwards.'))return;setBusy(true);setError('');try{await api('/routes/'+routeId+'/services/bulk?workspace='+encodeURIComponent(code),'POST',{services:EXAMPLE},profile.csrf);await load()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ return <div className="card p-5 mt-5" aria-label="Route timetable"><div className="flex items-center justify-between gap-3"><div><h2>Daily service timetable</h2><p className="muted text-xs mt-1">India time (IST). Times help planning; GPS starts and tracks the bus independently.</p></div>{writable&&<Button variant="outline" disabled={busy} onClick={()=>edit()}>Add time</Button>}</div>{error&&<div className="error mt-3" role="alert">{error}</div>}
+ {items.length?<div className="grid gap-2 mt-4">{items.map(item=><div key={item.id} className="rounded-xl border p-3 flex flex-wrap items-center justify-between gap-3"><div><strong>{item.direction==='up'?'Going':'Return'} · {short(item.departure_from)}{item.departure_to?'–'+short(item.departure_to):''}</strong>{item.arrival_by&&<span className="muted"> · arrive by {short(item.arrival_by)}</span>}<p className="muted text-xs">{item.label||'Service'} · {item.days.length===7?'Every day':item.days.map(day=>DAYS[day]).join(', ')}{!item.active?' · Paused':''}</p></div>{writable&&<div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>edit(item)}>Edit</Button><Button size="sm" variant="outline" disabled={busy} onClick={()=>void remove(item)}>Delete</Button></div>}</div>)}</div>:<p className="muted mt-4">No departure times added to this route.</p>}
+ {writable&&items.length===0&&<Button className="mt-3" variant="outline" disabled={busy} onClick={()=>void addExample()}>Use example company shift times</Button>}
+ {open&&<form className="grid gap-3 mt-5 border-t pt-4" onSubmit={save}><h3 className="font-semibold">{editing?'Edit service':'Add service'}</h3><div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><label>Direction<select value={form.direction} onChange={e=>setForm({...form,direction:e.target.value as Service['direction']})}><option value="up">Going (serial stop order)</option><option value="down">Return (reverse stop order)</option></select></label><label>Shift<input list="shift-labels" maxLength={80} value={form.label} onChange={e=>setForm({...form,label:e.target.value})} placeholder="Choose or type shift"/><datalist id="shift-labels"><option value="First shift"/><option value="General shift"/><option value="2nd shift"/><option value="Night shift"/></datalist></label><label>Departure from<input type="time" required value={form.departure_from} onChange={e=>setForm({...form,departure_from:e.target.value})}/></label><label>Departure window until (optional)<input type="time" value={form.departure_to||''} onChange={e=>setForm({...form,departure_to:e.target.value||null})}/></label><label>Arrive by (optional)<input type="time" value={form.arrival_by||''} onChange={e=>setForm({...form,arrival_by:e.target.value||null})}/></label></div><fieldset><legend className="font-medium mb-2">Runs on</legend><div className="flex flex-wrap gap-3">{DAYS.map((day,index)=><label key={day} className="flex items-center gap-1"><input type="checkbox" checked={form.days.includes(index)} onChange={e=>setForm({...form,days:e.target.checked?[...form.days,index].sort():form.days.filter(d=>d!==index)})}/>{day}</label>)}</div></fieldset><label className="flex items-center gap-2"><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked})}/>Active</label><div className="flex gap-2"><Button disabled={busy||form.days.length===0}>Save time</Button><Button type="button" variant="outline" onClick={()=>setOpen(false)}>Cancel</Button></div></form>}
+ </div>;
+}
